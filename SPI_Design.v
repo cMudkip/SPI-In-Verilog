@@ -1,0 +1,64 @@
+module spi_master #(parameter CLK_DIV = 4) (
+  //System
+  input wire clk,
+  input wire rst,
+  
+  input wire start,
+  input wire [7:0] tx_data,
+  input reg [7:0] rx_data,
+  output reg busy, 
+  output reg done,
+  
+  //SPI Side
+  output reg sclk, // SPI clock
+  output reg cs_n, // chip select (0 means selected)
+  output wire mosi, // data out
+  input wire miso // data in
+);
+  
+  // counter wide enough to hold values up to CLK_DIV
+  reg [$clog2(CLK_DIV+1)-1:0] clk_count;
+  
+  // tick is 1 for one clk cycle, every CLK_DIV cycle
+  wire tick = busy && (clk_count == CLK_DIV - 1);
+  
+  always @(posedge clk) begin
+    if (rst || !busy || tick)
+      clk_count <= 0; // starts count back to 0 again
+    else
+      clk_count <= clk_count + 1; // keeps counting else
+  end
+  
+  reg [2:0] bit_count; // 0 to 7
+  
+  always @(posedge clk) begin
+    if (rst) begin
+      busy <= 0;
+      done <= 0;
+      sclk <= 0; // mode 0: clock should rest at low
+      cs_n <= 1;
+      bit_count <= 0;
+    end else begin
+      done <= 0; // normally 0, so it only pulses
+      
+      if (!busy) begin // IDLE
+        if (start) begin
+          busy <= 1;
+          cs_n <= 0; // selects cs_n
+          bit_count <= 0;
+        end
+      end else if (tick) begin // TRANSFER
+        sclk <= ~sclk; // flip the SPI clock
+        
+        if (sclk) begin
+          if (bit_count == 7) begin
+            busy <= 0;
+            done <= 1;
+            cs_n <= 1; //releases cs_n
+          end else begin
+            bit_count <= bit_count + 1;
+          end
+        end
+      end
+    end
+  end
