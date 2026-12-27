@@ -66,6 +66,8 @@ module spi_master_tb;
     send(8'h00);
     send(8'hFF);
     send(8'h81);
+
+    repeat (50) @(negedge clk); //This waits for 1000ns so that 81 isnt cut off in EPWave
     
     $display("Finished with %0d errors", errors);
     $finish;
