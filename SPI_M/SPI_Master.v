@@ -5,7 +5,7 @@ module spi_master #(parameter CLK_DIV = 4) (
   
   input wire start,
   input wire [7:0] tx_data,
-  input reg [7:0] rx_data,
+  output reg [7:0] rx_data,
   output reg busy, 
   output reg done,
   
